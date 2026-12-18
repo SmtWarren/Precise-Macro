@@ -1,0 +1,251 @@
+# Precise-Macro configuration
+# Edit this file, then run:  python -m precise_macro run --config config.yaml
+# Keep dry_run: true until you have watched the HUD/log in a safe test.
+
+dry_run: true                 # true = log actions only, never move the real mouse
+target_duration_minutes: 40   # 30-40 minute red boost
+loop_hz: 8                    # capture/decision rate
+log_interval_s: 1.0           # buff sample interval in CSV/JSONL
+log_dir: logs
+session_name: red_boost
+
+capture:
+  monitor: 1                  # mss monitor index: 1 = primary
+  region: null                # optional [x, y, w, h] in screen pixels
+  source: screen              # screen | image | demo
+  image_path: null
+
+vision:
+  backend: template           # template | yolo
+  templates_dir: templates
+  # Fraction of the frame searched for tokens: [x1, y1, x2, y2]. Keep the buff bar and hotbar out.
+  token_roi: [0.03, 0.12, 0.97, 0.94]
+  # Template sizes to try, relative to the PNG size. Fewer scales = faster.
+  scales: [0.86, 0.93, 1.0, 1.07, 1.15]
+  downscale: 0.75             # match on a downscaled ROI; 1.0 = full resolution, 0.5 = faster
+  token_threshold: 0.70
+  nms_iou: 0.30
+  max_detections: 30
+  max_templates: 48
+  alpha_threshold: 32         # PNG alpha cutoff for masked matching
+  min_hits: 2                 # token must be seen this many frames before a click
+  track_max_age_s: 1.2
+  track_max_distance_px: 70
+  yolo_model: models/tokens.pt
+  yolo_confidence: 0.45
+
+  # Optional: find Precise targets (purple by default). Used to AVOID them during Scorch,
+  # and to click them when target_play is enabled. Off until tuned on your own UI.
+  target_zones:
+    enabled: false
+    hsv_lower: [135, 110, 120]       # purple/farthest target ring
+    hsv_upper: [170, 255, 255]
+    extra_hsv_ranges: []             # e.g. [[[35, 80, 120], [85, 255, 255]], [[20, 100, 150], [34, 255, 255]]]
+    purple_hsv_lower: [135, 110, 120]
+    purple_hsv_upper: [170, 255, 255]
+    purple_ring_fraction: 0.30
+    min_radius: 30
+    max_radius: 120
+    min_dist: 60
+    param1: 100
+    param2: 30
+    margin_px: 12
+    max_zones: 12
+
+  # Optional automatic Target Practice resolution. Requires target_zones.enabled.
+  # auto: purple only when field marks are missing, otherwise all 3 for Precision.
+  # It never plays targets inside Scorch (that drains Flame Heat).
+  target_play:
+    enabled: false
+    mode: auto                       # auto | all | purple_only
+    activate_outside_scorch_only: true
+    travel_timeout_s: 2.5
+    phase_timeout_s: 7.0
+    target_wait_s: 2.0
+    use_for_precision: true
+    use_for_precise_marks: true
+
+  buff_bar:
+    enabled: true
+    x: 0                         # left edge of first buff icon in screen pixels
+    y: 36                        # top edge of buff icons
+    icon_size: 38                # fixed icon size on the standard Roblox UI
+    max_icons: 20
+    threshold: 0.66
+    search_px: 2                 # tolerate small icon jitter
+    inset: [0.14, 0.06, 0.86, 0.68]  # crop that ignores stack text and empty background
+    ocr: false                   # true needs pytesseract + Tesseract; reads stack counts only
+    max_stack_hint: {}
+
+input:
+  backend: pydirectinput        # used only when dry_run is false
+  click_cooldown_s: 0.35       # minimum time between clicks
+  same_token_cooldown_s: 1.2   # do not re-click the same tracked token too soon
+  click_hold_s: 0.02
+  key_hold_s: 0.04
+  press_gap_s: 0.12
+  hotkey_start: f8             # resume actions
+  hotkey_pause: f9             # hold actions; observation and logging continue
+  hotkey_stop: f10
+  hotkey_toggle_dry_run: f7
+
+boost:
+  field_marks_target: 5
+  field_marks_min_before_scorch: 4
+  precise_mark_duration_s: 22  # 12s + 0.5s per level; 22s is a reasonable high-level default
+  precision_target: 10
+  red_boost_target: 10
+  max_sync_delay_s: 14         # after this wait, do not delay Scorch further for extra marks
+  xflame_sync_window_s: 2.5    # X-Flame early/late tolerance when Scorch starts
+  xflame_late_after_s: 2.5     # used in the HUD warning before X-Flame is rescued
+  xflame_late_rescue_s: 8.0    # late X-Flame within this many seconds still pairs
+  hold_buffs_until_scorch: true
+  smiley_requires_pink_petal: true
+  keep_targets_for_refresh: true
+  scorch_start_window_s: 3.0
+  sync_xflame: true            # set false if you do not use Demon Mask / do not want to hold boost tokens
+  xflame_hold_boost_margin: 5  # start holding battle tokens when boost_count >= 29 - margin
+  zone_override_margin: 9999.0 # keep high: never walk into targets during Scorch
+  target_zone_margin_px: 8
+  distance_penalty: 8.0        # utility points lost at the far corner of the token ROI
+  minimum_pick_utility: -25.0
+  disabled_tokens: []          # e.g. [blue_boost, white_boost]
+  token_priorities: {}         # replace base priorities by token key, e.g. {target_practice: 95, smiley: 30}
+  token_min_confidence: {}     # per-token threshold override, e.g. {smiley: 0.65}
+
+# Hotbar bindings are null until you set them. A schedule item with key: null is skipped.
+# Fill in the slot/key that uses each item, for example key: "1".
+schedules:
+  - name: glitter_1
+    key: null
+    when: at
+    at_s: 0
+    repeat: 1
+    repeat_gap_s: 0.0
+    cooldown_s: 30
+    enabled: true
+    presses: 1
+    press_gap_s: 0.0
+    requires_pink_petal: false
+    min_elapsed_s: 0.0
+    max_per_boost: 0
+    buff: field_boost
+  - name: super_smoothie_1
+    key: null
+    when: at
+    at_s: 0
+    repeat: 1
+    repeat_gap_s: 0.0
+    cooldown_s: 30
+    enabled: true
+    presses: 1
+    press_gap_s: 0.0
+    requires_pink_petal: false
+    min_elapsed_s: 0.0
+    max_per_boost: 0
+    buff: super_smoothie
+  - name: loaded_dice
+    key: null
+    when: at
+    at_s: 1
+    repeat: 2
+    repeat_gap_s: 1.5
+    cooldown_s: 30
+    enabled: true
+    presses: 1
+    press_gap_s: 0.0
+    requires_pink_petal: false
+    min_elapsed_s: 0.0
+    max_per_boost: 0
+    buff: field_boost
+  - name: glitter_2
+    key: null
+    when: at
+    at_s: 885                   # 14:45, keeps x4 field boost
+    repeat: 1
+    repeat_gap_s: 0.0
+    cooldown_s: 30
+    enabled: true
+    presses: 1
+    press_gap_s: 0.0
+    requires_pink_petal: false
+    min_elapsed_s: 0.0
+    max_per_boost: 0
+    buff: field_boost
+  - name: field_dice
+    key: null
+    when: at
+    at_s: 887                   # right after the second Glitter; extend toward 40 minutes
+    repeat: 1
+    repeat_gap_s: 0.0
+    cooldown_s: 30
+    enabled: true
+    presses: 1
+    press_gap_s: 0.0
+    requires_pink_petal: false
+    min_elapsed_s: 0.0
+    max_per_boost: 0
+    buff: field_boost
+  - name: super_smoothie_2
+    key: null
+    when: at
+    at_s: 1200                  # 20:00
+    repeat: 1
+    repeat_gap_s: 0.0
+    cooldown_s: 30
+    enabled: true
+    presses: 1
+    press_gap_s: 0.0
+    requires_pink_petal: false
+    min_elapsed_s: 0.0
+    max_per_boost: 0
+    buff: super_smoothie
+  - name: star_saw
+    key: null                   # bind to Stinger item
+    when: star_saw_missing
+    at_s: 0
+    repeat: 1
+    repeat_gap_s: 0.0
+    cooldown_s: 31              # Star Saw lasts 30s and the 3rd Stinger is refunded
+    enabled: true
+    presses: 3
+    press_gap_s: 0.1
+    requires_pink_petal: false
+    min_elapsed_s: 5.0
+    max_per_boost: 0
+    buff: star_saw
+  - name: jelly_beans
+    key: null                   # optional; bind to Jelly Beans
+    when: scorch_start
+    at_s: 0
+    repeat: 1
+    repeat_gap_s: 0.0
+    cooldown_s: 180             # item cooldown is 30s; raise/lower to taste
+    enabled: true
+    presses: 1
+    press_gap_s: 0.0
+    requires_pink_petal: false
+    min_elapsed_s: 0.0
+    max_per_boost: 1
+    buff: null
+  - name: festive_beans
+    key: null                   # optional; bind to Festive Bean (2h cooldown)
+    when: sync_lineup
+    at_s: 0
+    repeat: 1
+    repeat_gap_s: 0.0
+    cooldown_s: 7200
+    enabled: true
+    presses: 1
+    press_gap_s: 0.0
+    requires_pink_petal: true
+    min_elapsed_s: 0.0
+    max_per_boost: 1
+    buff: festive_blessing
+
+# Optional mid-cycle resume. All zero/empty means start a fresh cycle.
+start_state:
+  boost_count: 0
+  battle_count: 0
+  field_marks: 0
+  buffs: {}

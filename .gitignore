@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/
+demo_assets/
+calibration/
+models/*.pt
+templates/tokens/*.png
+templates/tokens/*.jpg
+templates/buffs/*.png
+templates/buffs/*.jpg
+!templates/tokens/.gitkeep
+!templates/buffs/.gitkeep
+
+dist/

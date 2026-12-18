@@ -1,0 +1,17 @@
+# Core runtime
+PyYAML>=6.0
+numpy>=1.26
+opencv-python-headless>=4.9
+mss>=9.0
+
+# Real input on Windows. "dry_run: true" works without these.
+pydirectinput>=1.0.4; platform_system == "Windows"
+
+# Optional global hotkeys (F7/F8/F9/F10) on Windows.
+pynput>=1.7.6; platform_system == "Windows"
+
+# Optional stack-number OCR. Also install the Tesseract binary.
+# pytesseract>=0.3.10
+
+# Optional YOLO token detector instead of template matching.
+# ultralytics>=8.2
