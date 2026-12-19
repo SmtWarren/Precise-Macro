@@ -36,11 +36,15 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          & .\dist\PreciseMacro.exe --version
-          if ($LASTEXITCODE -ne 0) { throw "version check failed: $LASTEXITCODE" }
-          & .\dist\PreciseMacro.exe check --config config.yaml
-          if ($LASTEXITCODE -ne 0) { throw "check failed: $LASTEXITCODE" }
+          # The exe is a windowed app, so start it with -Wait to get its exit code.
+          $p = Start-Process -FilePath ".\dist\PreciseMacro.exe" -ArgumentList "--version" -PassThru -Wait
+          Write-Host "version exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "version check failed: $($p.ExitCode)" }
+          $p = Start-Process -FilePath ".\dist\PreciseMacro.exe" -ArgumentList "check", "--config", "config.yaml" -PassThru -Wait
+          Write-Host "check exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "check failed: $($p.ExitCode)" }
           if (-not (Test-Path ".\dist\config.yaml")) { throw "config.yaml was not copied next to the exe" }
+          if (-not (Test-Path ".\dist\templates\tokens")) { throw "templates\tokens was not created next to the exe" }
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
