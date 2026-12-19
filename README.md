@@ -38,6 +38,26 @@ pip install -r requirements-dev.txt
 
 The core dependencies are PyYAML, numpy, opencv-python-headless and mss. A `.venv` already exists in this workspace; run commands with `.venv/bin/python` on Linux/macOS or `.venv\Scripts\python` on Windows.
 
+## Windows EXE (no Python needed)
+
+Download `PreciseMacro.exe` from the [Releases page](https://github.com/SmtWarren/Precise-Macro/releases/latest) or from the latest GitHub Actions build artifact.
+
+1. Put `PreciseMacro.exe` in its own folder and double-click it. The HUD opens, in dry run mode.
+2. On first run the exe writes `config.yaml`, `templates\tokens`, `templates\buffs` and `logs` into that folder.
+3. If Windows SmartScreen warns, click **More info** then **Run anyway** (the exe is unsigned).
+4. Cut token and buff templates into `templates\tokens` and `templates\buffs` before real play (see `templates\README.md`).
+
+The same exe also works from a terminal. Output goes to that terminal:
+
+```powershell
+.\PreciseMacro.exe check --config config.yaml
+.\PreciseMacro.exe demo --seconds 45
+.\PreciseMacro.exe calibrate screenshot --out calibration\shot.png
+.\PreciseMacro.exe run --config config.yaml --real
+```
+
+To build it yourself on Windows: run `build_exe.bat`, or run `python -m PyInstaller --noconfirm --clean PreciseMacro.spec`. The result is `dist\PreciseMacro.exe`. GitHub Actions builds and publishes the exe on every push to `main` (`.github/workflows/build-windows.yml`).
+
 ## Quick start
 
 ```powershell

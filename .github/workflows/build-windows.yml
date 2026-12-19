@@ -1,0 +1,70 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".gitignore"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Build single-file EXE
+        run: python -m PyInstaller --noconfirm --clean PreciseMacro.spec
+
+      - name: Smoke test the EXE from the command line
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          & .\dist\PreciseMacro.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "version check failed: $LASTEXITCODE" }
+          & .\dist\PreciseMacro.exe check --config config.yaml
+          if ($LASTEXITCODE -ne 0) { throw "check failed: $LASTEXITCODE" }
+          if (-not (Test-Path ".\dist\config.yaml")) { throw "config.yaml was not copied next to the exe" }
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PreciseMacro-windows
+          path: dist/PreciseMacro.exe
+          if-no-files-found: error
+
+      - name: Publish to GitHub Releases (v0.1.0)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="v0.1.0"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Precise-Macro v0.1.0" \
+              --notes "Single-file Windows app: PreciseMacro.exe.
+
+          Download PreciseMacro.exe and put it in its own folder, then double-click it.
+          It creates config.yaml, templates\\tokens, templates\\buffs and logs there on first run.
+
+          The exe starts in dry run mode. Cut token and buff templates from game screenshots (see templates\\README.md inside the repo) before you use real input.
+          You can also use the exe from a terminal: PreciseMacro.exe check, PreciseMacro.exe demo, PreciseMacro.exe run --real"
+          fi
+          gh release upload "$TAG" dist/PreciseMacro.exe --repo "$GITHUB_REPOSITORY" --clobber

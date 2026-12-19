@@ -14,3 +14,4 @@ templates/buffs/*.jpg
 !templates/buffs/.gitkeep
 
 dist/
+build/
